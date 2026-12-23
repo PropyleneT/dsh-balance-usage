@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "余额与用量",
+    "description": "在会话底栏右侧显示 DeepSeek 余额、本周和本月用量，并在每条回复的 token 用量旁显示本轮估算消耗。",
+    "detail": "docs/DETAIL.md"
+  }
+}

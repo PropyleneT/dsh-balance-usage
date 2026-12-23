@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Balance & Usage",
+    "description": "Shows your DeepSeek balance and weekly/monthly usage in the session footer, plus an estimate of each reply's spend beside its token usage.",
+    "detail": "docs/DETAIL.md"
+  }
+}
