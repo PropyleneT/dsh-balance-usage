@@ -26,6 +26,8 @@ const {
   turnCostTooltip,
   isDeepSeekPeak,
   approximateMoney,
+  isTurnUsageButton,
+  findTurnUsageAnchor,
 } = plugin.__test;
 
 // Beijing is permanently UTC+8, so construct its wall-clock instants directly.
@@ -224,4 +226,59 @@ test('badge amount formatting rounds cents and avoids claiming an exact fee', ()
   assert.equal(approximateMoney('0'), '≈¥0.00');
   assert.equal(approximateMoney('0.004999999'), '<¥0.01');
   assert.equal(approximateMoney('12.04'), '≈¥12.04');
+});
+
+function fakeButton(text, ariaLabel, ariaHaspopup, parentElement) {
+  return {
+    textContent: text,
+    parentElement,
+    ariaHaspopup,
+    getAttribute(name) {
+      if (name === 'aria-label') return ariaLabel;
+      if (name === 'aria-haspopup') return ariaHaspopup;
+      return null;
+    },
+  };
+}
+
+function fakeTurnTailRoot(buttons) {
+  return {
+    isConnected: true,
+    querySelectorAll(selector) {
+      if (selector === 'button[aria-haspopup="dialog"]') {
+        return buttons.filter(button => button.ariaHaspopup === 'dialog');
+      }
+      if (selector === 'button') return buttons;
+      throw new Error(`unexpected selector: ${selector}`);
+    },
+  };
+}
+
+test('turn cost anchor prefers the built-in usage button over earlier dialog buttons', () => {
+  const endInfo = {};
+  const usageRoot = { parentElement: endInfo };
+  const decoyRoot = { parentElement: endInfo };
+  const decoy = fakeButton('查看计划', '查看计划', 'dialog', decoyRoot);
+  for (const label of ['用量 712K tok', 'Usage 712K tok', 'Использование 712K tok']) {
+    const usage = fakeButton(label, '', 'dialog', usageRoot);
+    const root = fakeTurnTailRoot([decoy, usage]);
+    const anchor = findTurnUsageAnchor(root);
+    assert.equal(anchor.button, usage, label);
+    assert.equal(anchor.usageRoot, usageRoot, label);
+    assert.equal(anchor.endInfo, endInfo, label);
+  }
+});
+
+test('turn cost anchor accepts an accessible label and ignores unrelated or detached controls', () => {
+  const endInfo = {};
+  const usageRoot = { parentElement: endInfo };
+  const labelled = fakeButton('', 'Usage 1.2M tok', 'dialog', usageRoot);
+  assert.equal(isTurnUsageButton(labelled), true);
+  assert.equal(findTurnUsageAnchor(fakeTurnTailRoot([labelled])).button, labelled);
+
+  const decoy = fakeButton('查看计划', '查看计划', 'dialog', { parentElement: endInfo });
+  assert.equal(findTurnUsageAnchor(fakeTurnTailRoot([decoy])), null);
+  assert.equal(findTurnUsageAnchor({ ...fakeTurnTailRoot([labelled]), isConnected: false }), null);
+  assert.equal(findTurnUsageAnchor(null), null);
+  assert.equal(findTurnUsageAnchor(fakeTurnTailRoot([fakeButton('用量 1K tok', '', 'dialog', null)])), null);
 });

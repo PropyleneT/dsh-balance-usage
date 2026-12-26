@@ -61,10 +61,10 @@
 - 账户卡片注册在 `conversation.composer.dock`。
 - 逐轮估算注册在 `conversation.chat.turnTail`。通过 `useChat` 快照选择器按 `TurnLocation.turn`（数字）取对应 turn-tail 节点的 `tokenUsage` 和 `time`。
 - `TurnLocation` 是对象，DOM 的 `data-turn-tail` 才是数字轮次 id；选择器和 DOM 查找都按数字匹配。
-- DSH 没有“内置 token 用量右侧追加”的插槽，因此使用 `react-dom` Portal：在包含该轮 `tokenUsage` 的 turn-tail 中，找到内置用量按钮的父节点与右侧的 `endInfo`，仅将插件自己的徽章插到内置用量节点的下一个位置。不改写内置按钮，不复制其文字，不影响时间戳。
+- DSH 没有“内置 token 用量右侧追加”的插槽，因此使用 `react-dom` Portal：在包含该轮 `tokenUsage` 的 turn-tail 中，找到内置用量按钮的父节点与其所在的 `endInfo` 容器，仅将插件自己的徽章插到内置用量节点的下一个位置。不改写内置按钮，不复制其文字，不影响时间戳。
 - Portal 容器由插槽组件持有，并在卸载时移除。`MutationObserver` + `requestAnimationFrame` 处理性能模式切换导致的挂载/卸载与虚拟列表重排；没有时钟轮询。
 - React Error Boundary 将估算/挂载错误收容为 `本轮消耗 ≈—`，不影响内置用量、消息操作或底栏余额卡片。
-- 挂载位置依赖 `@deepseek-ai/dsh-client-ui-chat` 的 `TurnTailNodeView`、`TurnUsagePanel` 当前结构及 `conversation.chat.turnTail` 契约（验证版本 DSH 0.3.0-rc.4）。如果 DSH 调整 DOM 结构，需要同步调整 `findTurnUsageAnchor`；如果内置用量按钮不出现，则保持静默不显示。
+- 挂载位置依赖 `@deepseek-ai/dsh-client-ui-chat` 的 `TurnTailNodeView`、`TurnUsagePanel` 当前结构及 `conversation.chat.turnTail` 契约（验证版本 DSH 0.3.0-rc.5）。rc5 的用量按钮位于 `MessageIconActions` 的 `endInfo` 内；`findTurnUsageAnchor` 优先在按钮文案或 `aria-label` 含 `tok` / 用量 / `token` 的对话框中定位内置用量按钮，避免误挂到同一 turn-tail 中其他插件的按钮旁。如果 DSH 调整 DOM 结构或文案，需要同步调整 `isTurnUsageButton` / `findTurnUsageAnchor`；如果内置用量按钮不出现，则保持静默不显示。
 
 ## 隐私与权限
 

@@ -1,6 +1,6 @@
 {
   "name": "dsh-balance-usage",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": true,
   "description": "Show DeepSeek account balance, weekly and monthly usage in the session composer dock, and estimated per-turn spend beside token usage.",
   "type": "module",
@@ -22,6 +22,10 @@
   ],
   "scripts": {
     "test": "node --test --test-isolation=none"
+  },
+  "engines": {
+    "node": ">=24.22.3",
+    "dsh": "^0.3.0-rc.5"
   },
   "dsh": {
     "bundle": {

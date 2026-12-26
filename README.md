@@ -85,9 +85,13 @@ DSH 没有为 `TurnUsagePanel` 开放“右侧追加”插槽，因此本轮消�
 
 ## 安装
 
-在 DSH 桌面端配置（本机为 `C:\Users\HUAWEI\.dsh\profiles\desktop`）中，把本包作为本地依赖安装，并将 `dsh-balance-usage` 加入该配置的 `dsh.profile.bundles`。重新加载 DSH 后，进入任意已有会话即可看到账户底栏；在性能用量为 `detailed` 的会话中，已完成回复的 token 用量右侧会出现本轮消耗徽章。
+> **不要把插件目录放在 DSH 安装目录内**（例如 `...\DeepSeekHarness\Plugin\...`）。DeepSeek Harness Desktop 升级时会替换安装目录，profile 中指向该目录的本地链接会随之失效，并报 `dsh: cannot resolve profile bundle "dsh-balance-usage" ...`。请把源码和链接目标放在升级不会覆盖的固定目录。
 
-根目录的 `dsh-balance-usage-1.1.0.zip` 是包含本插件的安装包。卸载时从 `dsh.profile.bundles` 移除该名称并重新安装依赖，然后重新加载 DSH。
+1. 将仓库检出或解压到固定目录，例如 `%USERPROFILE%\Documents\deepseek-harness\dsh-balance-usage`。
+2. 在 DSH Desktop 中打开 **Plugins → Add plugin**，填入该目录的绝对路径，让 profile 安装器将它登记为本地依赖和 bundle。
+3. 安装后刷新或重新打开一个已有会话：输入框下方右侧会出现账户余额、本周和本月用量；在性能用量为 `detailed` 的会话中，已完成回复的 token 用量右侧会出现本轮消耗徽章。
+
+如果旧版 profile 登记过指向已失效的 `...\DeepSeekHarness\Plugin\dsh-balance-usage-main` 的 `link:` 依赖，先在 Plugins 中移除旧条目，再从固定目录重新安装。卸载时同样在 Plugins 中移除该插件即可，不需要修改 profile 的 `cordis.yml`。
 
 ## 开发与测试
 
@@ -97,12 +101,16 @@ node --test --test-isolation=none
 node --check client.js
 ```
 
-当前共 36 项自动化测试，覆盖：
+自动化测试覆盖：
 
 - 上海/纽约时区、跨周/跨月/跨年、充值与赠送钱包合并、高精度十进制相加；
 - 两类用量序列合计、平台错误归并、请求头与令牌隔离、HTTP 路由的方法限制；
-- 逐轮牌价：模型别名、高峰/空闲、周末、节假日与边界分钟、缓存命中/未命中/写入、多模型/未知模型/缺失路由、无效与缺失字段、时间未知回退、金额舍入、提示明细。
+- 逐轮牌价：模型别名、高峰/空闲、周末、节假日与边界分钟、缓存命中/未命中/写入、多模型/未知模型/缺失路由、无效与缺失字段、时间未知回退、金额舍入、提示明细；
+- DSH 0.3.0-rc.5 行尾锚点：在其他对话框按钮之前仍能找到内置用量按钮，并兼容内置本地化文案与 `aria-label`；
+- 发布清单：`engines.dsh`、`engines.node` 与平台请求的客户端版本。
 
 ## 兼容性
 
-开发与验证基于 DSH `0.3.0-rc.4`（Windows 桌面端）。平台接口是 DeepSeek 平台网页使用的接口；逐轮徽章依赖 DSH 的 `conversation.chat.turnTail` 插槽和内置用量按钮的当前 DOM 结构。DSH 或平台更新后，可能需要同步调整请求版本、字段映射或挂载方式；详情见 `docs/DETAIL.md`。
+开发与验证基于 DSH `0.3.0-rc.5`（Windows 桌面端，Node.js 24.22.3）。`package.json` 的 `engines.dsh` 声明为 `^0.3.0-rc.5`，`engines.node` 为 `>=24.22.3`，平台请求的 `x-client-version` 为 `0.3.0-rc.5`。
+
+DSH `0.3.0-rc.5` 将内置 `TurnUsagePanel` 移入 `MessageIconActions` 的 `endInfo` 操作区，并会在 `turn-tail` 中渲染其他插件的 tail 控件。本插件按内置用量文案或 `aria-label` 定位用量按钮（而不是取第一个 `aria-haspopup="dialog"` 按钮），再把徽章插到用量与结束时间之间。平台接口是 DeepSeek 平台网页使用的接口；逐轮徽章仍依赖 DSH 的 `conversation.chat.turnTail` 插槽和内置用量按钮的当前 DOM 结构。DSH 或平台更新后，可能需要同步调整请求版本、字段映射或挂载方式；详情见 `docs/DETAIL.md`。

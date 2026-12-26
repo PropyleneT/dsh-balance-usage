@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 
 import { apply, createSummaryHandler, ROUTE_PATH } from '../index.js';
 import {
@@ -17,6 +18,13 @@ const SESSION = {
   token: 'test-secret-token-never-return',
   requestHeaders: { cookie: 'deployment=test-cookie', 'x-custom-deployment': 'yes' },
 };
+
+test('manifest and platform request target DSH 0.3.0-rc.5', async () => {
+  const manifest = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
+  assert.equal(manifest.version, '1.1.1');
+  assert.equal(manifest.engines.dsh, '^0.3.0-rc.5');
+  assert.equal(CLIENT_VERSION, '0.3.0-rc.5');
+});
 
 const ok = biz => ({ status: 200, ok: true, json: async () => ({ code: 0, data: { biz_data: biz } }) });
 

@@ -618,12 +618,26 @@ window.__ModuleLoader__.load({
       return null;
     }
 
+    function isTurnUsageButton(button) {
+      if (!button) return false;
+      const text = `${button.textContent || ''} ${button.getAttribute?.('aria-label') || ''}`;
+      return /tok|用量|token/i.test(text);
+    }
+
     function findTurnUsageAnchor(root) {
       if (!root || !root.isConnected) return null;
-      let button = root.querySelector('button[aria-haspopup="dialog"]');
+      // DSH 0.3.0-rc.5 把内置用量按钮放进行尾的操作区，tail 插槽中的其他控件
+      // 也可能带 aria-haspopup="dialog"。按内置文案定位，避免误把徽章挂到别的按钮旁。
+      let button = null;
+      for (const candidate of root.querySelectorAll('button[aria-haspopup="dialog"]')) {
+        if (isTurnUsageButton(candidate)) {
+          button = candidate;
+          break;
+        }
+      }
       if (!button) {
         for (const candidate of root.querySelectorAll('button')) {
-          if (/tok|用量|token/i.test(candidate.textContent || '')) {
+          if (isTurnUsageButton(candidate)) {
             button = candidate;
             break;
           }
@@ -654,8 +668,10 @@ window.__ModuleLoader__.load({
     }
 
     // DSH 没有为内置 TurnUsagePanel 提供“右侧追加”插槽，因此在这个对话回复尾部的
-    // turnTail 插槽中用 Portal 把徽章挂到内置 token 用量的旁边。仅操作插件自己的 DOM，
-    // 不移除或重写内置元素；切换性能显示模式、虚拟列表重渲染时自动重新挂载。
+    // turnTail 插槽中用 Portal 把徽章挂到内置 token 用量的旁边。rc5 中用量按钮位于
+    // MessageIconActions 的 endInfo 内；锚点选中它的 root 后，徽章插在用量与时间之间。
+    // 仅操作插件自己的 DOM，不移除或重写内置元素；切换性能显示模式、虚拟列表重渲染时
+    // 自动重新挂载。
     function TurnCostAnchor(props) {
       const { turn: turnLocation, useChat } = props;
       const turn = typeof turnLocation === 'object' && turnLocation !== null ? turnLocation.turn : turnLocation;
@@ -800,6 +816,8 @@ window.__ModuleLoader__.load({
         isDeepSeekPeak,
         approximateMoney,
         formatMoney,
+        isTurnUsageButton,
+        findTurnUsageAnchor,
       },
     });
     return plugin;
